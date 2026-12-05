@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: 找源码
+        run: |
+          set -e
+          rm -rf _src
+          unzip -q -o *.zip -d _src
+          B=$(find _src -name build.sh -path '*/scripts/*' | head -1)
+          [ -n "$B" ] || { echo "压缩包里没找到 scripts/build.sh"; exit 1; }
+          echo "DIR=$(dirname $(dirname "$B"))" >> "$GITHUB_ENV"
+      - name: 编译
+        run: |
+          set -e
+          chmod +x "$DIR"/scripts/*.sh
+          bash "$DIR"/scripts/build.sh
+          mkdir -p out
+          cp "$DIR"/dist/VMTweak.dylib out/
+          file out/VMTweak.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VMTweak-dylib
+          path: out/VMTweak.dylib
+          if-no-files-found: error
